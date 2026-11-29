@@ -20,6 +20,12 @@
 - Kommenteille voi myös antaa samanlaisen arvosanan.
 - Käyttäjä pystyy muokkaamaan ja poistamaan luomiaan kohteita.
 - Käyttäjä pystyy hakemaan reseptejä otsikon perusteella.
+- Käyttäjä pystyy valitsemaan resepteille luokitteluja.
+
+# Sovelluksen testaus
+Luo käyttäjä ja kirjaudu sisään. Voit sen jälkeen tehdä uuden reseptin sovellukseen. Voit myös antaa ylänuolen tai alanuolen reseptille. Resepteille voi antaa kommentteja. Käyttäjätunnus linkkaa käyttäjäsivuille, joissa on mahdollista kirjoittaa lyhyt bio-teksti. Kommentin voi poistaa, reseptin voi poistaa, ja koko käyttäjän voi poistaa. Nämä johtavat kunkin tietopisteen alla olevien pisteiden poistoon myöskin järkevästi. Samoin tietopisteitä voi myös muokata. Reseptejä on mahdollista etsiä hakusanalla ja kategorialistalla. Hakutulokset sisältävät kaikki sellaiset reseptit, joiden otsikko sisältää hakusanan ja jonka kategorioissa on vähintään yksi haun kategorioista.
+
+Kategorioita on mahdollista lisätä ennen sovelluksen aloittamista. Ne löytyvät tiedostosta `init.sql`. Voit yrittää lisätä samalla tavalla oman kategorian ja varmistaa, että se toimii.
 
 # Sovelluksen käyttö
 
@@ -35,6 +41,8 @@ source .venv/bin/activate
 pip install flask
 # Luo tietokanta
 sqlite3 database.db < schema.sql
+# Lisää alkutiedot
+sqlite3 database.db < init.sql
 # Käynnistä sovellus
 flask run
 ```
