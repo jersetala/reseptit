@@ -306,10 +306,10 @@ def edit_comment(comment_id: int) -> ResponseReturnValue:
         return redirect(request.referrer or "/")
 
     user_id = get_user_id()
+    if user_id != comment["user_id"]:
+        flash("FAILURE: No access!")
+        return redirect(request.referrer or "/")
     if request.method == "GET":
-        if user_id != comment["user_id"]:
-            flash("FAILURE: No access!")
-            return redirect(request.referrer or "/")
         return render_template("edit_comment.html", comment=comment)
 
     check_csrf()
