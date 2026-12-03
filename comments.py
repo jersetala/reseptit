@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """High level functions for interacting with comments."""
 
 from typing import Any

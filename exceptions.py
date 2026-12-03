@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Define exception classes to be used to represent invalid inputs."""
 
 

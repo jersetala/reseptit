@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Functions for low-level interaction with the database."""
 
 import sqlite3

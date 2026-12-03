@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The entire application. Contains the routes of the app."""
 
 from secrets import token_hex
