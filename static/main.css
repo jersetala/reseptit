@@ -10,6 +10,7 @@
     --color-primary-hover: #244735;
     --color-accent: #bb6448;
     --color-danger: #a53d36;
+    --color-danger-hover: #862f29;
     --shadow-card: 0 8px 24px rgb(34 54 43 / 7%);
     --radius-card: 14px;
     --radius-control: 8px;
@@ -271,7 +272,7 @@ h2 {
     justify-content: flex-start;
 }
 
-.recipe-create-cta__link {
+.button-link {
     display: inline-flex;
     min-height: 2.7rem;
     align-items: center;
@@ -285,14 +286,24 @@ h2 {
     transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 
-.recipe-create-cta__link:hover {
+.button-link:hover {
     border-color: var(--color-primary-hover);
     background: var(--color-primary-hover);
     color: #fff;
 }
 
-.recipe-create-cta__link:active {
+.button-link:active {
     transform: translateY(1px);
+}
+
+.button-link--danger {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+}
+
+.button-link--danger:hover {
+    border-color: var(--color-danger-hover);
+    background: var(--color-danger-hover);
 }
 
 .account-panel,

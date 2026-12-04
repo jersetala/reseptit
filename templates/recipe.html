@@ -19,7 +19,7 @@
         {% if session.user_id %}
             <div class="recipe-detail__actions">
                 {% if recipe.user_id == session.user_id %}
-                    <a href="/edit_recipe/{{ recipe.recipe_id }}">Edit</a>
+                    <a class="button-link" href="/edit_recipe/{{ recipe.recipe_id }}">Edit</a>
                     <form class="recipe-detail__delete-form" action="/delete_recipe/{{ recipe.recipe_id }}" method="post">
                         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
                         <button name="delete">Delete</button>
@@ -52,7 +52,7 @@
                     {% if session.user_id %}
                         <div class="comment-card__actions">
                             {% if comment.user_id == session.user_id %}
-                                <a href="/edit_comment/{{ comment.comment_id }}">Edit</a>
+                                <a class="button-link" href="/edit_comment/{{ comment.comment_id }}">Edit</a>
                                 <form class="comment-card__delete-form" action="/delete_comment/{{ comment.comment_id }}" method="post">
                                     <button name="delete">Delete</button>
                                     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
