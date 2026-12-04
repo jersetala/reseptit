@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+{% block title %}Delete recipe{% endblock %}
+
+{% block body %}
+    <div class="page page--delete-recipe">
+        <header class="page-header">
+            <h1>Delete recipe?</h1>
+        </header>
+        <section class="confirmation-panel">
+            <p class="confirmation-panel__message">
+                Are you sure you want to delete "{{ recipe.title }}"?
+                This action cannot be undone.
+            </p>
+            <form class="confirmation-panel__form" action="/delete_recipe/{{ recipe.recipe_id }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                <button type="submit">Yes, delete recipe</button>
+            </form>
+            <a class="confirmation-panel__cancel" href="/recipe/{{ recipe.recipe_id }}">Cancel</a>
+        </section>
+    </div>
+{% endblock %}

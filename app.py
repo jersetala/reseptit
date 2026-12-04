@@ -323,19 +323,23 @@ def vote_comment(comment_id: int) -> ResponseReturnValue:
     return redirect(request.referrer or "/")
 
 
-@app.route("/delete_recipe/<int:recipe_id>", methods=["POST"])
+@app.route("/delete_recipe/<int:recipe_id>", methods=["GET", "POST"])
 @require_login
 def delete_recipe(recipe_id: int) -> ResponseReturnValue:
-    """Delete the given recipe."""
-    check_csrf()
+    """Confirm and delete the given recipe."""
     user_id = get_user_id()
     recipe, _ = recipes.get_recipe(recipe_id)
     if not recipe:
         flash("FAILURE: No such recipe found!")
+        return redirect(request.referrer or "/")
     if user_id != recipe["user_id"]:
-        flash("FAILURE: No accesss!")
-        return redirect(request.referrer)
+        flash("FAILURE: No access!")
+        return redirect(request.referrer or "/")
 
+    if request.method == "GET":
+        return render_template("confirm_delete_recipe.html", recipe=recipe)
+
+    check_csrf()
     recipes.delete_recipe(recipe_id)
     flash("SUCCESS: Recipe deleted.")
     return redirect("/")

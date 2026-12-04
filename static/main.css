@@ -482,7 +482,6 @@ h2 {
     margin: 0;
 }
 
-.recipe-detail__delete-form button,
 .comment-card__delete-form button {
     border-color: var(--color-danger);
     background: var(--color-danger);

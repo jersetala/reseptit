@@ -20,10 +20,7 @@
             <div class="recipe-detail__actions">
                 {% if recipe.user_id == session.user_id %}
                     <a class="button-link" href="/edit_recipe/{{ recipe.recipe_id }}">Edit</a>
-                    <form class="recipe-detail__delete-form" action="/delete_recipe/{{ recipe.recipe_id }}" method="post">
-                        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-                        <button name="delete">Delete</button>
-                    </form>
+                    <a class="button-link button-link--danger" href="/delete_recipe/{{ recipe.recipe_id }}">Delete</a>
                 {% endif %}
                 <form class="recipe-detail__vote-form" action="/vote_recipe/{{ recipe.recipe_id }}" method="post">
                     <button name="vote" value="upvote">Upvote</button>
