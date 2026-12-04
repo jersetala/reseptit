@@ -1,7 +1,8 @@
-{% macro comment_form(action, submit_text, recipe_id, content='') %}
+{% macro comment_form(action, submit_text, recipe_id, content='', form_data=none) %}
+    {% set form_content = form_data.get("content") if form_data is not none and "content" in form_data else content %}
     <form class="comment-form" method="post" action="{{ action }}">
         <div class="form-field comment-form__content">
-            <textarea name="content" required rows="5" cols="40" maxlength="2000">{{ content }}</textarea>
+            <textarea name="content" required rows="5" cols="40" maxlength="2000">{{ form_content }}</textarea>
         </div>
         <input type="hidden" name="recipe_id" value="{{ recipe_id }}">
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">

@@ -6,7 +6,7 @@
         </header>
         <section class="comment-edit-panel">
             {% from "_comment_form.html" import comment_form %}
-            {{ comment_form("/edit_comment/" + comment.comment_id | string(), "Publish edit", 0, comment.content) }}
+            {{ comment_form("/edit_comment/" + comment.comment_id | string(), "Publish edit", 0, comment.content, request.form) }}
         </section>
     </div>
 {% endblock %}

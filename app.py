@@ -136,7 +136,13 @@ def search() -> ResponseReturnValue:
     query = request.args.get("q", "")
     if len(query) > 200:
         flash("FAILURE: Search query must be 200 characters or fewer!")
-        return redirect("/search")
+        return render_template(
+            "search.html",
+            recipes=[],
+            all_categories=get_all_categories(),
+            categories=[],
+            have_searched=True,
+        )
 
     categories = request.args.getlist("categories")
     recipes_, categories_ = recipes.search_recipe(query, categories)
@@ -204,7 +210,7 @@ def register() -> ResponseReturnValue:
     password2 = request.form["password2"]
     if password1 != password2:
         flash("FAILURE: Passwords do not match!")
-        return redirect("/register")
+        return render_template("register.html")
 
     username = username.strip()
     validation_error = validate_username(username)
@@ -215,13 +221,13 @@ def register() -> ResponseReturnValue:
 
     if validation_error is not None:
         flash(f"FAILURE: {validation_error}")
-        return redirect(request.referrer or "/register")
+        return render_template("register.html")
 
     try:
         create_user(username, password1)
     except UserInputError:
         flash("FAILURE: Username is taken!")
-        return redirect("/register")
+        return render_template("register.html")
 
     flash("SUCCESS: User registered!")
     return redirect("/")
@@ -235,7 +241,7 @@ def login() -> ResponseReturnValue:
     password = request.form["password"]
     if len(username) > 32 or len(password) > 128:
         flash("FAILURE: Wrong username or password!")
-        return redirect("/")
+        return index()
 
     username = escape(username)
     if user_id := check_login(username, password):
@@ -243,7 +249,7 @@ def login() -> ResponseReturnValue:
         session["user_id"] = user_id
     else:
         flash("FAILURE: Wrong username or password!")
-        return redirect("/")
+        return index()
 
     session["csrf_token"] = token_hex(16)
 
@@ -282,7 +288,7 @@ def edit_bio() -> ResponseReturnValue:
     bio = request.form.get("bio", "")
     if len(bio) > 500:
         flash("FAILURE: Bio must be 500 characters or fewer!")
-        return redirect(f"/user/{user_id}")
+        return display_user(user_id)
 
     update_user_bio(user_id, bio.strip())
     flash("SUCCESS: Bio updated.")
@@ -308,7 +314,10 @@ def create_recipe() -> ResponseReturnValue:
     validation_error = validate_recipe_input(raw_title, raw_content)
     if validation_error:
         flash(f"FAILURE: {validation_error}")
-        return redirect("/")
+        return render_template(
+            "create_recipe.html",
+            all_categories=recipes.get_all_categories(),
+        )
 
     content = escape(raw_content)
     title = escape(raw_title)
@@ -339,6 +348,7 @@ def edit_recipe(recipe_id: int) -> ResponseReturnValue:
             "edit_recipe.html",
             recipe=recipe,
             recipe_categories=categories,
+            selected_categories=[category[0] for category in categories],
             all_categories=recipes.get_all_categories(),
         )
 
@@ -348,7 +358,13 @@ def edit_recipe(recipe_id: int) -> ResponseReturnValue:
     validation_error = validate_recipe_input(title, content)
     if validation_error:
         flash(f"FAILURE: {validation_error}")
-        return redirect(f"/recipe/{recipe_id}")
+        return render_template(
+            "edit_recipe.html",
+            recipe=recipe,
+            recipe_categories=categories,
+            selected_categories=[category[0] for category in categories],
+            all_categories=recipes.get_all_categories(),
+        )
 
     categories = request.form.getlist("categories[]")
     recipes.edit_recipe(recipe_id, content, title, categories)
@@ -412,7 +428,7 @@ def new_comment() -> ResponseReturnValue:
     validation_error = validate_comment_content(content)
     if validation_error:
         flash(f"FAILURE: {validation_error}")
-        return redirect(f"/recipe/{recipe_id}")
+        return show_recipe(recipe_id)
 
     user_id = get_user_id()
 
@@ -442,7 +458,7 @@ def edit_comment(comment_id: int) -> ResponseReturnValue:
     validation_error = validate_comment_content(content)
     if validation_error:
         flash(f"FAILURE: {validation_error}")
-        return redirect(request.referrer or "/")
+        return render_template("edit_comment.html", comment=comment)
 
     comments.edit_comment(comment_id, content)
     comment_recipe = comment["recipe_id"]

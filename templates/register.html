@@ -10,7 +10,7 @@
             <form class="registration-form" action="/register" method="post">
                 <p class="form-field">
                     <label for="username">Username:</label>
-                    <input type="text" name="username" required maxlength="32" minlength="4" />
+                    <input type="text" name="username" required maxlength="32" minlength="4" value="{{ request.form.get('username', '') }}" />
                 </p>
                 <p class="form-field">
                     <label for="password1">Password:</label>

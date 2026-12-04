@@ -6,7 +6,7 @@
         </header>
         <section class="recipe-edit-panel">
             {% from "_recipe_form.html" import recipe_form %}
-            {{ recipe_form("/edit_recipe/" + recipe.recipe_id|string(), "Publish", recipe, categories=all_categories) }}
+            {{ recipe_form("/edit_recipe/" + recipe.recipe_id|string(), "Publish", recipe, categories=all_categories, selected_categories=selected_categories, form_data=request.form) }}
         </section>
     </div>
 {% endblock %}

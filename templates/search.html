@@ -10,11 +10,12 @@
                     name="q"
                     placeholder="Search..."
                     maxlength="200"
+                    value="{{ request.args.get('q', '') }}"
                 />
                 <label for="categories">Categories:</label>
                 <select id="categories" name="categories" multiple>
                     {% for key in all_categories %}
-                        <option value="{{ key }}">{{ all_categories[key] }}</option>
+                        <option value="{{ key }}"{% if key in request.args.getlist('categories') %} selected{% endif %}>{{ all_categories[key] }}</option>
                     {% endfor %}
                 </select>
                 <input

@@ -71,7 +71,7 @@
             <section class="comment-create">
                 <h2>Make comment</h2>
                 {% from "_comment_form.html" import comment_form %}
-                {{ comment_form("/new_comment", "Send", recipe.recipe_id, '') }}
+                {{ comment_form("/new_comment", "Send", recipe.recipe_id, '', form_data=request.form) }}
             </section>
         {% endif %}
     </article>

@@ -23,7 +23,7 @@
                     id="bio"
                     name="bio"
                     maxlength="500"
-                    value="{{ bio }}"
+                    value="{{ request.form.get('bio', bio) }}"
                 />
                 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
                 <button type="submit">Save bio</button>

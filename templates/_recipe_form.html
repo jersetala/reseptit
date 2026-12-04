@@ -1,4 +1,7 @@
-{% macro recipe_form(action, submit_text, recipe=none, categories=none) %}
+{% macro recipe_form(action, submit_text, recipe=none, categories=none, selected_categories=none, form_data=none) %}
+    {% set title_value = form_data.get("title") if form_data is not none and "title" in form_data else (recipe.title if recipe else "") %}
+    {% set content_value = form_data.get("content") if form_data is not none and "content" in form_data else (recipe.content if recipe else "") %}
+    {% set form_categories = form_data.getlist("categories[]") if form_data is not none and ("title" in form_data or "content" in form_data) else (selected_categories or []) %}
     <form class="recipe-form" method="post" action="{{  action }}">
         <p class="form-field recipe-form__title">
             <label for="title">Title:</label>
@@ -10,10 +13,8 @@
                 maxlength="200"
                 {% if recipe %}
                     class="recipe-form__title-input{% if recipe %} test{% endif %}"
-                    value="{{ recipe.title }}"
-                {% else %}
-                    value=""
                 {% endif %}
+                value="{{ title_value }}"
             />
         </p>
         <p class="form-field recipe-form__content">
@@ -25,16 +26,14 @@
                 required
                 minlength="4"
                 maxlength="10000"
-            >{%- if recipe -%}
-                {{- recipe.content -}}
-             {% endif %}</textarea>
+            >{{ content_value }}</textarea>
         </p>
         {% if categories is not none %}
         <p class="form-field recipe-form__categories">
             <label for="categories">Categories:</label>
             <select id="categories" name="categories[]" multiple>
                 {% for key in categories.keys() %}
-                    <option value="{{ key }}">{{ categories[key] }}</option>
+                    <option value="{{ key }}"{% if key in form_categories %} selected{% endif %}>{{ categories[key] }}</option>
                 {% endfor %}
             </select>
         </p>

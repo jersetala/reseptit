@@ -9,7 +9,7 @@
         </header>
         <section class="recipe-create">
             {% from "_recipe_form.html" import recipe_form %}
-            {{ recipe_form("/create_recipe", "Create", categories=all_categories) }}
+            {{ recipe_form("/create_recipe", "Create", categories=all_categories, form_data=request.form) }}
         </section>
     </div>
 {% endblock %}
