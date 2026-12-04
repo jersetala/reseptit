@@ -148,10 +148,16 @@ def login() -> ResponseReturnValue:
     return redirect("/")
 
 
-@app.route("/create_recipe", methods=["POST"])
+@app.route("/create_recipe", methods=["GET", "POST"])
 @require_login
 def create_recipe() -> ResponseReturnValue:
-    """Takes a form and creates a recipe from the form."""
+    """Render the recipe form or create a recipe from its submission."""
+    if request.method == "GET":
+        return render_template(
+            "create_recipe.html",
+            all_categories=recipes.get_all_categories(),
+        )
+
     check_csrf()
     content = escape(request.form["content"]).strip()
     title = escape(request.form["title"]).strip()

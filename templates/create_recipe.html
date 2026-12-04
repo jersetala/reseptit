@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block head %}
+    <title>New recipe</title>
+{% endblock %}
+{% block body %}
+    <div class="page page--create-recipe">
+        <header class="page-header">
+            <h1>New recipe</h1>
+        </header>
+        <section class="recipe-create">
+            {% from "_recipe_form.html" import recipe_form %}
+            {{ recipe_form("/create_recipe", "Create", categories=all_categories) }}
+        </section>
+    </div>
+{% endblock %}

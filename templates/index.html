@@ -10,6 +10,12 @@
             <h1>Recipes</h1>
         </header>
 
+        {% if session.user_id %}
+            <div class="recipe-create-cta">
+                <a class="recipe-create-cta__link" href="{{ url_for('create_recipe') }}">Create a recipe</a>
+            </div>
+        {% endif %}
+
         <section class="recipe-feed">
             {% from "_recipe_render.html" import display_recipe %}
             <div class="recipe_list">
@@ -18,13 +24,5 @@
                 {% endfor %}
             </div>
         </section>
-
-        {% if session.user_id %}
-            <section class="recipe-create">
-                <h2>New recipe</h2>
-                {% from "_recipe_form.html" import recipe_form %}
-                {{ recipe_form("/create_recipe", "Create", categories=all_categories) }}
-            </section>
-        {% endif %}
     </div>
 {% endblock %}
