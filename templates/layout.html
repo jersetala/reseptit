@@ -22,7 +22,10 @@
                         <span class="site-navigation__account-status">
                             Signed in as <a href="/user/{{ session.user_id }}">{{ session.username }}</a>
                         </span>
-                        <a class="site-navigation__account-link" href="/logout">Logout</a>
+                        <form class="site-logout-form" action="/logout" method="post">
+                            <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                            <button class="site-navigation__logout-button" type="submit">Logout</button>
+                        </form>
                     {% else %}
                         <form class="site-login-form" action="/login" method="post">
                             <label class="visually-hidden" for="nav-username">Username</label>

@@ -228,6 +228,26 @@ h2 {
     white-space: nowrap;
 }
 
+.site-logout-form {
+    margin: 0;
+}
+
+.site-navigation__logout-button {
+    min-height: 2.3rem;
+    padding: 0.35rem 0.5rem;
+    border-color: rgb(255 255 255 / 70%);
+    background: rgb(255 255 255 / 12%);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 650;
+}
+
+.site-navigation__logout-button:hover {
+    border-color: #fff;
+    background: #fff;
+    color: var(--color-primary);
+}
+
 .site-navigation__account-link {
     padding: 0.35rem 0.5rem;
 }

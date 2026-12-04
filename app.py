@@ -257,10 +257,11 @@ def login() -> ResponseReturnValue:
     return redirect("/")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 @require_login
 def logout() -> ResponseReturnValue:
     """Clear the session."""
+    check_csrf()
     session.clear()
     return redirect("/")
 
