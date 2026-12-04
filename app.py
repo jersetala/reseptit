@@ -6,7 +6,15 @@ import sys
 from functools import wraps
 from typing import Any, Callable, cast
 
-from flask import Flask, abort, flash, redirect, render_template, request, session
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+)
 from flask.typing import ResponseReturnValue
 from markupsafe import escape
 
@@ -67,6 +75,23 @@ def check_csrf() -> None:
         abort(403)
 
 
+def validate_recipe_input(title: str, content: str) -> str | None:
+    """Return all recipe input validation errors, if any."""
+    errors = []
+    if len(title) < 4 or len(title) > 200:
+        errors.append("Title must be between 4 and 200 characters long!")
+    if len(content) < 4:
+        errors.append("Content is too short!")
+    return " ".join(errors) if errors else None
+
+
+def validate_comment_content(content: str) -> str | None:
+    """Return a comment content validation error, if any."""
+    if not content:
+        return "Comment is empty!"
+    return None
+
+
 @app.route("/")
 def index() -> str:
     """Return the index of the webapp."""
@@ -84,7 +109,7 @@ def show_recipe(recipe_id: int) -> str:
     "Return detailed information about a recipe."
     recipe, categories = recipes.get_recipe(recipe_id)
     if not recipe:
-        flash("FAILUREL: No such recipe found!")
+        flash("FAILURE: No such recipe found!")
     comment_list = comments.get_comments(recipe_id)
     return render_template(
         "recipe.html",
@@ -164,12 +189,9 @@ def create_recipe() -> ResponseReturnValue:
     user_id = get_user_id()
     categories = request.form.getlist("categories[]")
 
-    if len(title) < 4:
-        flash("FAILURE: Title is too short!")
-        return redirect("/")
-
-    if len(content) < 4:
-        flash("FAILURE: Content is too short!")
+    validation_error = validate_recipe_input(title, content)
+    if validation_error:
+        flash(f"FAILURE: {validation_error}")
         return redirect("/")
 
     recipes.add_recipe(content, title, user_id, categories)
@@ -230,7 +252,12 @@ def new_comment() -> ResponseReturnValue:
         flash("ERROR: Invalid recipe ID.")
         return redirect(request.referrer or "/")
 
-    content = request.form["content"]
+    content = request.form["content"].strip()
+    validation_error = validate_comment_content(content)
+    if validation_error:
+        flash(f"FAILURE: {validation_error}")
+        return redirect(f"/recipe/{recipe_id}")
+
     user_id = get_user_id()
 
     comments.add_comment(recipe_id, user_id, content)
@@ -319,9 +346,9 @@ def edit_comment(comment_id: int) -> ResponseReturnValue:
 
     check_csrf()
     content = request.form["content"].strip()
-
-    if content == "":
-        flash("FAILURE: Comment is empty!")
+    validation_error = validate_comment_content(content)
+    if validation_error:
+        flash(f"FAILURE: {validation_error}")
         return redirect(request.referrer or "/")
 
     comments.edit_comment(comment_id, content)
@@ -357,10 +384,11 @@ def edit_recipe(recipe_id: int) -> ResponseReturnValue:
     check_csrf()
     content = request.form["content"].strip()
     title = request.form["title"].strip()
-    if len(title) < 4 or len(title) > 200:
-        flash("FAILURE: Title must be between 4 and 200 characters long!")
-    if len(content) < 4:
-        flash("FAILURE: Content is too short!")
+    validation_error = validate_recipe_input(title, content)
+    if validation_error:
+        flash(f"FAILURE: {validation_error}")
+        return redirect(f"/recipe/{recipe_id}")
+
     categories = request.form.getlist("categories[]")
     recipes.edit_recipe(recipe_id, content, title, categories)
 
