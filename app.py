@@ -109,6 +109,14 @@ def validate_username(username: str) -> str | None:
     return " ".join(errors) if errors else None
 
 
+def get_user_id() -> int:
+    """Return the current user id from the session."""
+    user_id = session.get("user_id")
+    if user_id is None:
+        abort(403)
+    return cast(int, user_id)
+
+
 @app.route("/")
 def index() -> str:
     """Return the index of the webapp."""
@@ -118,6 +126,29 @@ def index() -> str:
         recipes=recipes_,
         all_categories=get_all_categories(),
         categories=categories,
+    )
+
+
+@app.route("/search", methods=["GET"])
+def search() -> ResponseReturnValue:
+    """Display search results for recipes with a query given by a request argument."""
+    # will abort() if doesn't exist
+    query = request.args.get("q", "")
+    if len(query) > 200:
+        flash("FAILURE: Search query must be 200 characters or fewer!")
+        return redirect("/search")
+
+    categories = request.args.getlist("categories")
+    recipes_, categories_ = recipes.search_recipe(query, categories)
+    # This is just so we can show something if the search returns nothing.
+    have_searched = request.args.get("have_searched") is not None
+
+    return render_template(
+        "search.html",
+        recipes=recipes_,
+        all_categories=get_all_categories(),
+        categories=categories_,
+        have_searched=have_searched,
     )
 
 
@@ -134,6 +165,31 @@ def show_recipe(recipe_id: int) -> str:
         comments=comment_list,
         recipe_categories=categories,
         all_categories=get_all_categories(),
+    )
+
+
+@app.route("/user/<int:target_user_id>", methods=["GET"])
+def display_user(target_user_id: int) -> str:
+    """Display user information."""
+    profile = get_user_profile(target_user_id)
+    if profile is None:
+        abort(404)
+    username, bio = profile
+
+    user_id = session.get("user_id", None)
+    recipes_, categories = recipes.get_user_recipes(target_user_id)
+    total_score, post_count = recipes.get_user_statistics(target_user_id)
+    return render_template(
+        "user.html",
+        username=username,
+        bio=bio,
+        total_score=total_score,
+        post_count=post_count,
+        recipes=recipes_,
+        all_categories=get_all_categories(),
+        categories=categories,
+        user_id=user_id,
+        target_user_id=target_user_id,
     )
 
 
@@ -195,34 +251,6 @@ def login() -> ResponseReturnValue:
     return redirect("/")
 
 
-@app.route("/create_recipe", methods=["GET", "POST"])
-@require_login
-def create_recipe() -> ResponseReturnValue:
-    """Render the recipe form or create a recipe from its submission."""
-    if request.method == "GET":
-        return render_template(
-            "create_recipe.html",
-            all_categories=recipes.get_all_categories(),
-        )
-
-    check_csrf()
-    raw_content = request.form["content"].strip()
-    raw_title = request.form["title"].strip()
-    user_id = get_user_id()
-    categories = request.form.getlist("categories[]")
-
-    validation_error = validate_recipe_input(raw_title, raw_content)
-    if validation_error:
-        flash(f"FAILURE: {validation_error}")
-        return redirect("/")
-
-    content = escape(raw_content)
-    title = escape(raw_title)
-    recipes.add_recipe(content, title, user_id, categories)
-    flash("SUCCESS: Recipe created!")
-    return redirect("/")
-
-
 @app.route("/logout")
 @require_login
 def logout() -> ResponseReturnValue:
@@ -261,132 +289,32 @@ def edit_bio() -> ResponseReturnValue:
     return redirect(f"/user/{user_id}")
 
 
-@app.route("/new_comment", methods=["POST"])
+@app.route("/create_recipe", methods=["GET", "POST"])
 @require_login
-def new_comment() -> ResponseReturnValue:
-    """Add a comment under a recipe according to a form."""
-    check_csrf()
-    try:
-        recipe_id = int(request.form["recipe_id"])
-    except ValueError:
-        flash("ERROR: Invalid recipe ID.")
-        return redirect(request.referrer or "/")
-    recipe, _ = recipes.get_recipe(recipe_id)
-    if not recipe:
-        flash("ERROR: Invalid recipe ID.")
-        return redirect(request.referrer or "/")
+def create_recipe() -> ResponseReturnValue:
+    """Render the recipe form or create a recipe from its submission."""
+    if request.method == "GET":
+        return render_template(
+            "create_recipe.html",
+            all_categories=recipes.get_all_categories(),
+        )
 
-    content = request.form["content"].strip()
-    validation_error = validate_comment_content(content)
+    check_csrf()
+    raw_content = request.form["content"].strip()
+    raw_title = request.form["title"].strip()
+    user_id = get_user_id()
+    categories = request.form.getlist("categories[]")
+
+    validation_error = validate_recipe_input(raw_title, raw_content)
     if validation_error:
         flash(f"FAILURE: {validation_error}")
-        return redirect(f"/recipe/{recipe_id}")
+        return redirect("/")
 
-    user_id = get_user_id()
-
-    comments.add_comment(recipe_id, user_id, content)
-    return redirect(f"/recipe/{recipe_id}")
-
-
-@app.route("/delete_comment/<int:comment_id>", methods=["POST"])
-@require_login
-def delete_comment(comment_id: int) -> ResponseReturnValue:
-    """Delete the given comment."""
-    check_csrf()
-    user_id = get_user_id()
-    comment = comments.get_comment(comment_id)
-
-    if not comment:
-        flash("FAILURE: No such comment!")
-        return redirect(request.referrer or "/")
-    if user_id != comment["user_id"]:
-        flash("FAILURE: No access!")
-        return redirect(request.referrer or "/")
-
-    comments.delete_comment(comment_id)
-    return redirect(request.referrer or "/")
-
-
-@app.route("/vote_comment/<int:comment_id>", methods=["POST"])
-@require_login
-def vote_comment(comment_id: int) -> ResponseReturnValue:
-    """Either upvote or downvote the given comment according to a form."""
-    check_csrf()
-    vote_type = request.form["vote"]
-    if vote_type not in ("upvote", "downvote"):
-        flash("FAILURE: Invalid vote type!")
-        return redirect(request.referrer or "/")
-
-    user_id = get_user_id()
-    comments.add_comment_vote(comment_id, user_id, vote_type)
-
-    return redirect(request.referrer or "/")
-
-
-@app.route("/delete_recipe/<int:recipe_id>", methods=["GET", "POST"])
-@require_login
-def delete_recipe(recipe_id: int) -> ResponseReturnValue:
-    """Confirm and delete the given recipe."""
-    user_id = get_user_id()
-    recipe, _ = recipes.get_recipe(recipe_id)
-    if not recipe:
-        flash("FAILURE: No such recipe found!")
-        return redirect(request.referrer or "/")
-    if user_id != recipe["user_id"]:
-        flash("FAILURE: No access!")
-        return redirect(request.referrer or "/")
-
-    if request.method == "GET":
-        return render_template("confirm_delete_recipe.html", recipe=recipe)
-
-    check_csrf()
-    recipes.delete_recipe(recipe_id)
-    flash("SUCCESS: Recipe deleted.")
+    content = escape(raw_content)
+    title = escape(raw_title)
+    recipes.add_recipe(content, title, user_id, categories)
+    flash("SUCCESS: Recipe created!")
     return redirect("/")
-
-
-@app.route("/vote_recipe/<int:recipe_id>", methods=["POST"])
-@require_login
-def vote_recipe(recipe_id: int) -> ResponseReturnValue:
-    """Either upvote or downvote the given recipe according to a form."""
-    check_csrf()
-    vote_type = request.form["vote"]
-    if vote_type not in ("upvote", "downvote"):
-        flash("FAILURE: Invalid vote type!")
-        return redirect(request.referrer or "/")
-
-    user_id = get_user_id()
-    recipes.add_recipe_vote(recipe_id, user_id, vote_type)
-    return redirect(request.referrer or "/")
-
-
-@app.route("/edit_comment/<int:comment_id>", methods=["GET", "POST"])
-@require_login
-def edit_comment(comment_id: int) -> ResponseReturnValue:
-    """If the request method is GET, render a form for editing a comment.
-    If the method is POST replace the given comment by a new one given by the form."""
-    comment = comments.get_comment(comment_id)
-    if comment is None:
-        flash("FAILURE: No such comment!")
-        return redirect(request.referrer or "/")
-
-    user_id = get_user_id()
-    if user_id != comment["user_id"]:
-        flash("FAILURE: No access!")
-        return redirect(request.referrer or "/")
-    if request.method == "GET":
-        return render_template("edit_comment.html", comment=comment)
-
-    check_csrf()
-    content = request.form["content"].strip()
-    validation_error = validate_comment_content(content)
-    if validation_error:
-        flash(f"FAILURE: {validation_error}")
-        return redirect(request.referrer or "/")
-
-    comments.edit_comment(comment_id, content)
-    comment_recipe = comment["recipe_id"]
-    return redirect(f"/recipe/{comment_recipe}")
 
 
 @app.route("/edit_recipe/<int:recipe_id>", methods=["GET", "POST"])
@@ -428,57 +356,129 @@ def edit_recipe(recipe_id: int) -> ResponseReturnValue:
     return redirect(f"/recipe/{recipe_id}")
 
 
-@app.route("/search", methods=["GET"])
-def search() -> ResponseReturnValue:
-    """Display search results for recipes with a query given by a request argument."""
-    # will abort() if doesn't exist
-    query = request.args.get("q", "")
-    if len(query) > 200:
-        flash("FAILURE: Search query must be 200 characters or fewer!")
-        return redirect("/search")
+@app.route("/delete_recipe/<int:recipe_id>", methods=["GET", "POST"])
+@require_login
+def delete_recipe(recipe_id: int) -> ResponseReturnValue:
+    """Confirm and delete the given recipe."""
+    user_id = get_user_id()
+    recipe, _ = recipes.get_recipe(recipe_id)
+    if not recipe:
+        flash("FAILURE: No such recipe found!")
+        return redirect(request.referrer or "/")
+    if user_id != recipe["user_id"]:
+        flash("FAILURE: No access!")
+        return redirect(request.referrer or "/")
 
-    categories = request.args.getlist("categories")
-    recipes_, categories_ = recipes.search_recipe(query, categories)
-    # This is just so we can show something if the search returns nothing.
-    have_searched = request.args.get("have_searched") is not None
+    if request.method == "GET":
+        return render_template("confirm_delete_recipe.html", recipe=recipe)
 
-    return render_template(
-        "search.html",
-        recipes=recipes_,
-        all_categories=get_all_categories(),
-        categories=categories_,
-        have_searched=have_searched,
-    )
-
-
-@app.route("/user/<int:target_user_id>", methods=["GET"])
-def display_user(target_user_id: int) -> str:
-    """Display user information."""
-    profile = get_user_profile(target_user_id)
-    if profile is None:
-        abort(404)
-    username, bio = profile
-
-    user_id = session.get("user_id", None)
-    recipes_, categories = recipes.get_user_recipes(target_user_id)
-    total_score, post_count = recipes.get_user_statistics(target_user_id)
-    return render_template(
-        "user.html",
-        username=username,
-        bio=bio,
-        total_score=total_score,
-        post_count=post_count,
-        recipes=recipes_,
-        all_categories=get_all_categories(),
-        categories=categories,
-        user_id=user_id,
-        target_user_id=target_user_id,
-    )
+    check_csrf()
+    recipes.delete_recipe(recipe_id)
+    flash("SUCCESS: Recipe deleted.")
+    return redirect("/")
 
 
-def get_user_id() -> int:
-    """Return the current user id from the session."""
-    user_id = session.get("user_id")
-    if user_id is None:
-        abort(403)
-    return cast(int, user_id)
+@app.route("/vote_recipe/<int:recipe_id>", methods=["POST"])
+@require_login
+def vote_recipe(recipe_id: int) -> ResponseReturnValue:
+    """Either upvote or downvote the given recipe according to a form."""
+    check_csrf()
+    vote_type = request.form["vote"]
+    if vote_type not in ("upvote", "downvote"):
+        flash("FAILURE: Invalid vote type!")
+        return redirect(request.referrer or "/")
+
+    user_id = get_user_id()
+    recipes.add_recipe_vote(recipe_id, user_id, vote_type)
+    return redirect(request.referrer or "/")
+
+
+@app.route("/new_comment", methods=["POST"])
+@require_login
+def new_comment() -> ResponseReturnValue:
+    """Add a comment under a recipe according to a form."""
+    check_csrf()
+    try:
+        recipe_id = int(request.form["recipe_id"])
+    except ValueError:
+        flash("ERROR: Invalid recipe ID.")
+        return redirect(request.referrer or "/")
+    recipe, _ = recipes.get_recipe(recipe_id)
+    if not recipe:
+        flash("ERROR: Invalid recipe ID.")
+        return redirect(request.referrer or "/")
+
+    content = request.form["content"].strip()
+    validation_error = validate_comment_content(content)
+    if validation_error:
+        flash(f"FAILURE: {validation_error}")
+        return redirect(f"/recipe/{recipe_id}")
+
+    user_id = get_user_id()
+
+    comments.add_comment(recipe_id, user_id, content)
+    return redirect(f"/recipe/{recipe_id}")
+
+
+@app.route("/edit_comment/<int:comment_id>", methods=["GET", "POST"])
+@require_login
+def edit_comment(comment_id: int) -> ResponseReturnValue:
+    """If the request method is GET, render a form for editing a comment.
+    If the method is POST replace the given comment by a new one given by the form."""
+    comment = comments.get_comment(comment_id)
+    if comment is None:
+        flash("FAILURE: No such comment!")
+        return redirect(request.referrer or "/")
+
+    user_id = get_user_id()
+    if user_id != comment["user_id"]:
+        flash("FAILURE: No access!")
+        return redirect(request.referrer or "/")
+    if request.method == "GET":
+        return render_template("edit_comment.html", comment=comment)
+
+    check_csrf()
+    content = request.form["content"].strip()
+    validation_error = validate_comment_content(content)
+    if validation_error:
+        flash(f"FAILURE: {validation_error}")
+        return redirect(request.referrer or "/")
+
+    comments.edit_comment(comment_id, content)
+    comment_recipe = comment["recipe_id"]
+    return redirect(f"/recipe/{comment_recipe}")
+
+
+@app.route("/delete_comment/<int:comment_id>", methods=["POST"])
+@require_login
+def delete_comment(comment_id: int) -> ResponseReturnValue:
+    """Delete the given comment."""
+    check_csrf()
+    user_id = get_user_id()
+    comment = comments.get_comment(comment_id)
+
+    if not comment:
+        flash("FAILURE: No such comment!")
+        return redirect(request.referrer or "/")
+    if user_id != comment["user_id"]:
+        flash("FAILURE: No access!")
+        return redirect(request.referrer or "/")
+
+    comments.delete_comment(comment_id)
+    return redirect(request.referrer or "/")
+
+
+@app.route("/vote_comment/<int:comment_id>", methods=["POST"])
+@require_login
+def vote_comment(comment_id: int) -> ResponseReturnValue:
+    """Either upvote or downvote the given comment according to a form."""
+    check_csrf()
+    vote_type = request.form["vote"]
+    if vote_type not in ("upvote", "downvote"):
+        flash("FAILURE: Invalid vote type!")
+        return redirect(request.referrer or "/")
+
+    user_id = get_user_id()
+    comments.add_comment_vote(comment_id, user_id, vote_type)
+
+    return redirect(request.referrer or "/")
