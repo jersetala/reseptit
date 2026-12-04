@@ -82,6 +82,8 @@ def validate_recipe_input(title: str, content: str) -> str | None:
         errors.append("Title must be between 4 and 200 characters long!")
     if len(content) < 4:
         errors.append("Content is too short!")
+    if len(content) > 10000:
+        errors.append("Content must be 10000 characters or fewer!")
     return " ".join(errors) if errors else None
 
 
@@ -89,7 +91,22 @@ def validate_comment_content(content: str) -> str | None:
     """Return a comment content validation error, if any."""
     if not content:
         return "Comment is empty!"
+    if len(content) > 2000:
+        return "Comment must be 2000 characters or fewer!"
     return None
+
+
+def validate_username(username: str) -> str | None:
+    """Return all username input validation errors, if any."""
+    errors = []
+
+    if len(username) > 32:
+        errors.append("Username is too long!")
+
+    if len(username) < 4:
+        errors.append("Username is too short!")
+
+    return " ".join(errors) if errors else None
 
 
 @app.route("/")
@@ -134,14 +151,15 @@ def register() -> ResponseReturnValue:
         return redirect("/register")
 
     username = username.strip()
+    validation_error = validate_username(username)
 
-    if len(username) > 32:
-        flash("FAILURE: Username is too long!")
-        return redirect("/register")
+    if len(password1) > 128:
+        validation_error = validation_error or ""
+        validation_error += " Passwords must be 128 characters or fewer!"
 
-    if len(username) < 4:
-        flash("FAILURE: Username is too short!")
-        return redirect("/register")
+    if validation_error is not None:
+        flash(f"FAILURE: {validation_error}")
+        return redirect(request.referrer or "/register")
 
     try:
         create_user(username, password1)
@@ -157,9 +175,13 @@ def register() -> ResponseReturnValue:
 def login() -> ResponseReturnValue:
     """Log the user in by adding their user_id to the session if
     the username and password match."""
-    username = escape(request.form["username"])
+    username = request.form["username"]
     password = request.form["password"]
+    if len(username) > 32 or len(password) > 128:
+        flash("FAILURE: Wrong username or password!")
+        return redirect("/")
 
+    username = escape(username)
     if user_id := check_login(username, password):
         session["username"] = username
         session["user_id"] = user_id
@@ -184,16 +206,18 @@ def create_recipe() -> ResponseReturnValue:
         )
 
     check_csrf()
-    content = escape(request.form["content"]).strip()
-    title = escape(request.form["title"]).strip()
+    raw_content = request.form["content"].strip()
+    raw_title = request.form["title"].strip()
     user_id = get_user_id()
     categories = request.form.getlist("categories[]")
 
-    validation_error = validate_recipe_input(title, content)
+    validation_error = validate_recipe_input(raw_title, raw_content)
     if validation_error:
         flash(f"FAILURE: {validation_error}")
         return redirect("/")
 
+    content = escape(raw_content)
+    title = escape(raw_title)
     recipes.add_recipe(content, title, user_id, categories)
     flash("SUCCESS: Recipe created!")
     return redirect("/")
@@ -289,6 +313,10 @@ def vote_comment(comment_id: int) -> ResponseReturnValue:
     """Either upvote or downvote the given comment according to a form."""
     check_csrf()
     vote_type = request.form["vote"]
+    if vote_type not in ("upvote", "downvote"):
+        flash("FAILURE: Invalid vote type!")
+        return redirect(request.referrer or "/")
+
     user_id = get_user_id()
     comments.add_comment_vote(comment_id, user_id, vote_type)
 
@@ -319,11 +347,12 @@ def vote_recipe(recipe_id: int) -> ResponseReturnValue:
     """Either upvote or downvote the given recipe according to a form."""
     check_csrf()
     vote_type = request.form["vote"]
+    if vote_type not in ("upvote", "downvote"):
+        flash("FAILURE: Invalid vote type!")
+        return redirect(request.referrer or "/")
+
     user_id = get_user_id()
-    try:
-        recipes.add_recipe_vote(recipe_id, user_id, vote_type)
-    except UserInputError:
-        flash(f"FAILURE: No such vote type {vote_type}!")
+    recipes.add_recipe_vote(recipe_id, user_id, vote_type)
     return redirect(request.referrer or "/")
 
 
@@ -396,10 +425,14 @@ def edit_recipe(recipe_id: int) -> ResponseReturnValue:
 
 
 @app.route("/search", methods=["GET"])
-def search() -> str:
+def search() -> ResponseReturnValue:
     """Display search results for recipes with a query given by a request argument."""
     # will abort() if doesn't exist
     query = request.args.get("q", "")
+    if len(query) > 200:
+        flash("FAILURE: Search query must be 200 characters or fewer!")
+        return redirect("/search")
+
     categories = request.args.getlist("categories")
     recipes_, categories_ = recipes.search_recipe(query, categories)
     # This is just so we can show something if the search returns nothing.

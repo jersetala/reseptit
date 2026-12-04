@@ -26,9 +26,9 @@
                     {% else %}
                         <form class="site-login-form" action="/login" method="post">
                             <label class="visually-hidden" for="nav-username">Username</label>
-                            <input id="nav-username" type="text" name="username" placeholder="Username" autocomplete="username" required>
+                            <input id="nav-username" type="text" name="username" placeholder="Username" autocomplete="username" required maxlength="32">
                             <label class="visually-hidden" for="nav-password">Password</label>
-                            <input id="nav-password" type="password" name="password" placeholder="Password" autocomplete="current-password" required>
+                            <input id="nav-password" type="password" name="password" placeholder="Password" autocomplete="current-password" required maxlength="128">
                             <button type="submit">Login</button>
                         </form>
                         <a class="site-navigation__account-link" href="/register">Register</a>
