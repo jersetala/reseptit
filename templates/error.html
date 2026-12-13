@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% block title %}{{ error.name }}{% endblock %}
+
+{% block body %}
+    <div class="page page--error">
+        <section class="confirmation-panel">
+            <h1>{{ error.code }} {{ error.name }}</h1>
+            <p class="confirmation-panel__message">{{ error.description }}</p>
+            <a class="button-link" href="/">Return to recipes</a>
+        </section>
+    </div>
+{% endblock %}

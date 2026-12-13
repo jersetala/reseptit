@@ -17,6 +17,7 @@ from flask import (
 )
 from flask.typing import ResponseReturnValue
 from markupsafe import escape
+from werkzeug.exceptions import BadRequest, Forbidden, NotFound
 
 import comments
 import db
@@ -53,6 +54,27 @@ except FileNotFoundError as e:
     sys.exit()
 
 db.init_app(app)
+
+
+@app.errorhandler(400)
+def handle_bad_request(error: BadRequest) -> ResponseReturnValue:
+    """Render a friendly page for bad requests."""
+    return (
+        render_template("error.html", error=error),
+        400,
+    )
+
+
+@app.errorhandler(403)
+def handle_forbidden(error: Forbidden) -> ResponseReturnValue:
+    """Render a friendly page when access is forbidden."""
+    return render_template("error.html", error=error), 403
+
+
+@app.errorhandler(404)
+def handle_not_found(error: NotFound) -> ResponseReturnValue:
+    """Render a friendly page when a page cannot be found."""
+    return render_template("error.html", error=error), 404
 
 
 def require_login(f: Callable[..., Any]) -> Callable[..., Any]:
@@ -163,7 +185,7 @@ def show_recipe(recipe_id: int) -> str:
     "Return detailed information about a recipe."
     recipe, categories = recipes.get_recipe(recipe_id)
     if not recipe:
-        flash("FAILURE: No such recipe found!")
+        abort(404)
     comment_list = comments.get_comments(recipe_id)
     return render_template(
         "recipe.html",
